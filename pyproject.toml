@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whisper-transcription"
+version = "2.0.0"
+description = "Serviço local de transcrição de áudio e vídeo com faster-whisper e interface web."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Miguel Alves" }]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "faster-whisper>=1.2",
+]
+
+[tool.setuptools]
+packages = ["transcriptor"]
+
+[tool.setuptools.package-data]
+transcriptor = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

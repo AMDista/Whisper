@@ -11,7 +11,9 @@ ENV/
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Data directories (created automatically)
+# Dados de execução (criados automaticamente)
+data/
+*.egg-info/
 audio/*
 !audio/.gitkeep
 transcricoes/*
