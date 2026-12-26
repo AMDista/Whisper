@@ -1,60 +1,44 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Whisper initialization script
-echo "=========================================="
-echo "  Whisper Transcription"
-echo "=========================================="
-echo ""
-
-# Project directory
-PROJECT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_DIR"
 
-# Check if virtual environment exists
-if [ ! -d "venv" ]; then
-    echo "Creating virtual environment..."
-    python3 -m venv venv
-
-    if [ $? -ne 0 ]; then
-        echo "Error creating virtual environment!"
-        exit 1
-    fi
-
-    echo "Virtual environment created successfully!"
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  echo "Erro: ffmpeg não está instalado (necessário para ler áudio e vídeo)." >&2
+  echo "  Debian/Ubuntu: sudo apt install ffmpeg   |   Arch: sudo pacman -S ffmpeg   |   macOS: brew install ffmpeg" >&2
+  exit 1
 fi
 
-# Activate virtual environment
-echo "Activating virtual environment..."
-source venv/bin/activate
-
-# Check if dependencies are installed
-if [ ! -f "venv/.dependencies_installed" ]; then
-    echo "Installing dependencies..."
-    pip install --upgrade pip
-    pip install -r requirements.txt
-
-    if [ $? -eq 0 ]; then
-        touch venv/.dependencies_installed
-        echo "Dependencies installed successfully!"
-    else
-        echo "Error installing dependencies!"
-        exit 1
+if [ ! -d .venv ]; then
+  if command -v uv >/dev/null 2>&1; then
+    uv venv --python "${WHISPER_PYTHON:-3.12}" --seed .venv
+  else
+    PYTHON_BIN=""
+    for candidate in python3.12 python3.11 python3.10; do
+      if command -v "$candidate" >/dev/null 2>&1; then
+        PYTHON_BIN="$candidate"
+        break
+      fi
+    done
+    if [ -z "$PYTHON_BIN" ]; then
+      echo "Erro: é necessário Python 3.10–3.12 (o faster-whisper não tem binários para 3.13+)." >&2
+      echo "Instale uv (https://docs.astral.sh/uv/) ou Python 3.12 e repita." >&2
+      exit 1
     fi
-else
-    echo "Dependencies already installed."
+    "$PYTHON_BIN" -m venv .venv
+  fi
 fi
 
-# Create necessary directories
-mkdir -p audio transcricoes
+# shellcheck disable=SC1091
+source .venv/bin/activate
 
-echo ""
-echo "=========================================="
-echo "  Starting Flask server..."
-echo "=========================================="
-echo ""
-echo "Server available at: http://localhost:5002"
-echo "Press Ctrl+C to stop the server"
-echo ""
+DEPS_HASH="$(python -c "import hashlib; print(hashlib.sha256(open('requirements.txt','rb').read()).hexdigest())")"
+if [ ! -f .venv/.deps_ok ] || [ "$(cat .venv/.deps_ok)" != "$DEPS_HASH" ]; then
+  echo "A instalar dependências…"
+  python -m pip install --upgrade pip >/dev/null
+  python -m pip install -r requirements.txt
+  echo "$DEPS_HASH" > .venv/.deps_ok
+fi
 
-# Start server
-python3 app.py
+exec python -m transcriptor "$@"

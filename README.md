@@ -1,194 +1,184 @@
 # Whisper Transcription
 
-Audio and video transcription system using OpenAI Whisper with a modern web interface.
+Serviço local de transcrição de áudio e vídeo, com interface web em português. Corre **faster-whisper** (CTranslate2) sobre CPU ou GPU, guarda cada transcrição num JSON canónico e exporta-a a pedido para Markdown, texto, SRT, VTT, CSV ou JSON.
 
-## Features
+## Funcionalidades
 
-- Intuitive and responsive web interface
-- Support for multiple audio formats (WAV, MP3, M4A, FLAC, OGG, AAC, WMA)
-- Support for multiple video formats (MP4, AVI, MOV, MKV, WEBM, FLV, WMV, MPEG)
-- Multiple file upload (up to 10 simultaneously)
-- Drag & Drop for upload
-- 4 Whisper models available (tiny, small, medium, large)
-- 4 export formats (Markdown, TXT, CSV, SRT)
-- Automatic GPU/CPU detection
-- Light/dark theme
-- Background processing
-- Auto-status updates
+- Interface web em português, tema claro e escuro, sem dependências de CDN.
+- Upload em streaming de áudio e vídeo (até 4 GB por ficheiro, configurável), com progresso.
+- Fila de trabalhos sequencial (um modelo em memória de cada vez), progresso percentual e cancelamento.
+- Escolha de modelo (`tiny` … `large-v3`, `turbo`, `distil-large-v3`), idioma ou detecção automática.
+- Prompt inicial e *hotwords* para estabilizar nomes próprios e vocabulário do domínio.
+- Filtro de silêncios (VAD) e *temperature fallback* para reduzir alucinações e repetições.
+- Cada transcrição é guardada uma vez (JSON com segmentos e metadados); os formatos de exportação são gerados a pedido, com ou sem marcas de tempo.
+- Pré-visualização na interface, com pesquisa dentro da transcrição.
+- Ficheiros identificados por hash SHA-256: um upload repetido devolve o ficheiro já existente.
+- Recuperação após reinício: trabalhos interrompidos voltam à fila.
 
-## Requirements
+## Requisitos
 
-- Python 3.8 or higher
-- ffmpeg (for audio/video processing)
+- Python 3.10–3.12 (o `faster-whisper` ainda não publica binários para 3.13+)
+- `ffmpeg` (leitura de áudio e vídeo)
 
-### Install ffmpeg
-
-**Ubuntu/Debian:**
 ```bash
-sudo apt update
+# Arch
+sudo pacman -S ffmpeg
+
+# Debian/Ubuntu
 sudo apt install ffmpeg
-```
 
-**macOS:**
-```bash
+# macOS
 brew install ffmpeg
 ```
 
-**Windows:**
-Download from [ffmpeg.org](https://ffmpeg.org/download.html)
-
-## Installation
-
-### 1. Clone the repository
+## Instalação
 
 ```bash
-git clone <repository-url>
-cd whisper-github
-```
-
-### 2. Run the initialization script
-
-```bash
+git clone https://github.com/AMDista/Whisper.git
+cd Whisper
 chmod +x start.sh
 ./start.sh
 ```
 
-The script will:
-- Create Python virtual environment
-- Install all dependencies
-- Create necessary directories
-- Start the Flask server
+O script cria o ambiente virtual (`.venv`), instala as dependências (reinstala quando `requirements.txt` muda), verifica o `ffmpeg` e arranca o servidor em **http://127.0.0.1:5002**. Se existir `uv`, usa-o para criar o ambiente com Python 3.12.
 
-### 3. Access the application
-
-Open your browser at: **http://localhost:5002**
-
-## Manual Usage
-
-If you prefer to run manually:
+### Manual
 
 ```bash
-# Create virtual environment
-python3 -m venv venv
-
-# Activate virtual environment
-source venv/bin/activate  # Linux/macOS
-# or
-venv\Scripts\activate  # Windows
-
-# Install dependencies
+uv venv --python 3.12 .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# Run server
-python3 app.py
+python -m transcriptor
 ```
 
-## How to Use
+### Docker
 
-1. **File Upload**
-   - Drag files to the upload area or click to select
-   - You can select up to 10 files at once
-   - Click "Upload" to send
-
-2. **Configure Transcription**
-   - Choose the Whisper model (larger = more accurate but slower)
-   - Select the desired output format
-   - Enable/disable timestamps as needed
-
-3. **Transcribe**
-   - Select the files you want to transcribe using the checkboxes
-   - Click "Transcribe Selected" or "Transcribe All"
-   - Wait for processing (status is updated automatically)
-
-4. **Download Transcriptions**
-   - When completed, click the download buttons in the right column
-   - Each format has its own button (MD, TXT, CSV, SRT)
-
-## Whisper Models
-
-| Model | Size | Speed | Accuracy | Recommended Use |
-|--------|---------|------------|----------|-----------------|
-| tiny   | ~75 MB  | Very fast | Basic | Quick tests |
-| small  | ~244 MB | Fast     | Good    | General use |
-| medium | ~769 MB | Moderate   | Very good | Good quality |
-| large  | ~1.5 GB | Slow      | Excellent | Maximum accuracy |
-
-## Output Formats
-
-- **Markdown (.md)**: Formatting with bold timestamps
-- **Text (.txt)**: Plain text with optional timestamps
-- **CSV (.csv)**: Table with columns (start, end, text)
-- **SRT (.srt)**: Standard subtitle format
-
-## Hardware Detection
-
-The system automatically detects available hardware:
-
-- **CUDA (NVIDIA GPU)**: Used automatically if available
-- **MPS (Apple Silicon)**: Used automatically on M1/M2/M3 Macs
-- **CPU**: Fallback for systems without GPU
-
-## Project Structure
-
-```
-whisper-github/
-├── app.py              # Main Flask application
-├── requirements.txt    # Python dependencies
-├── start.sh           # Initialization script
-├── .gitignore         # Files to ignore in Git
-├── README.md          # This file
-├── templates/         # HTML templates
-│   └── index.html    # Web interface
-├── static/           # Static files (empty, uses CDN)
-├── audio/            # Audio/video files (created automatically)
-└── transcricoes/     # Transcribed files (created automatically)
+```bash
+docker build -t whisper-transcription .
+docker run --rm -p 5002:5002 -v whisper-data:/data whisper-transcription
 ```
 
-## Troubleshooting
+O volume `/data` guarda uploads, transcrições, base de dados e os modelos descarregados.
 
-### Memory error with large models
+## Utilização
 
-If you encounter memory errors:
-- Use smaller models (tiny or small)
-- Close other applications
-- Consider using GPU if available
+1. Arraste ficheiros de áudio ou vídeo para a zona de envio (ou clique para escolher) e prima **Enviar ficheiros**.
+2. Ajuste as definições: modelo, idioma, prompt, hotwords, VAD e marcas de tempo. As definições ficam guardadas no navegador.
+3. Em cada ficheiro, prima **Transcrever**. O progresso aparece na lista; a transcrição pode ser cancelada durante a execução.
+4. Quando termina, **Ver** abre a pré-visualização com pesquisa; os botões **MD, TXT, SRT, VTT, CSV, JSON** descarregam o formato pretendido.
 
-### Very slow transcription
+### Formatos de entrada
 
-- Check if GPU is being used (shown at server startup)
-- Use smaller models
-- Consider installing CUDA (NVIDIA) if you have a compatible GPU
+- **Áudio**: WAV, MP3, M4A, FLAC, OGG, OPUS, AAC, WMA
+- **Vídeo**: MP4, MKV, MOV, AVI, WEBM, MPEG, MPG, M4V, FLV, WMV
 
-### Port 5002 already in use
+### Modelos
 
-To use another port, edit [app.py](app.py) line 345:
-```python
-app.run(debug=True, host='0.0.0.0', port=5002)  # Change 5002 to another port
+| Modelo | Tamanho aprox. | Notas |
+|---|---|---|
+| `tiny`, `base` | 75–150 MB | Testes rápidos |
+| `small`, `medium` | 0,5–1,5 GB | Equilíbrio |
+| `large-v3` | ~3 GB | Máxima qualidade (por omissão) |
+| `turbo` | ~1,6 GB | Rápido, qualidade próxima do large |
+| `distil-large-v3` | ~1,5 GB | Inglês; rápido |
+
+Sem GPU, `large-v3` corre em CPU com `int8` a cerca de um terço do tempo real; para entrevistas longas, considere `turbo` ou `medium`. Os modelos são descarregados do Hugging Face na primeira utilização e ficam em cache.
+
+### Prompt e hotwords
+
+O **prompt** (vocabulário) e as **hotwords** são entregues ao modelo antes do reconhecimento e são o que fixa topónimos, antropónimos e termos do domínio (ex.: *Sociedade Filarmónica Figueirense, Figueira da Foz, Espera dos Reis, maestro*). Devem ser ajustados por entrevista.
+
+## Configuração
+
+Variáveis de ambiente:
+
+| Variável | Omissão | Descrição |
+|---|---|---|
+| `WHISPER_DATA_DIR` | `./data` | Pasta de dados (uploads, transcrições, `whisper.db`) |
+| `WHISPER_HOST` | `127.0.0.1` | Interface onde o servidor escuta |
+| `WHISPER_PORT` | `5002` | Porta |
+| `WHISPER_MAX_UPLOAD_MB` | `4096` | Limite de tamanho por ficheiro |
+| `WHISPER_DEFAULT_MODEL` | `large-v3` | Modelo proposto na interface |
+| `WHISPER_DEVICE` | `auto` | `auto`, `cpu` ou `cuda` |
+| `WHISPER_COMPUTE_TYPE` | `auto` | `auto`, `int8`, `float16`, `float32`, … |
+| `WHISPER_THREADS` | `0` | Threads de CPU (0 = automático) |
+| `WHISPER_MODEL_CACHE_DIR` | cache do Hugging Face | Onde guardar os modelos |
+
+Também aceita `--host` e `--port` na linha de comandos.
+
+## API
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/health` | Versão, dispositivo, modelos, idiomas, formatos e limite de upload |
+| `POST` | `/api/media` | Upload em `multipart/form-data` (campo `file`) |
+| `GET` | `/api/media` | Lista de ficheiros, trabalhos e trabalho ativo |
+| `DELETE` | `/api/media/{id}` | Elimina ficheiro, trabalhos e transcrições |
+| `POST` | `/api/media/{id}/transcribe` | Enfileira transcrição (`model`, `language`, `prompt`, `hotwords`, `vad`, `timestamps`, `task`) |
+| `GET` | `/api/jobs/{id}` | Estado e progresso do trabalho |
+| `POST` | `/api/jobs/{id}/cancel` | Cancela trabalho em fila ou em curso |
+| `GET` | `/api/jobs/{id}/transcript` | JSON canónico da transcrição |
+| `GET` | `/api/jobs/{id}/export/{fmt}` | Exporta em `md`, `txt`, `srt`, `vtt`, `csv` ou `json` (`?timestamps=0` remove marcas de tempo) |
+
+Exemplo:
+
+```bash
+curl -F "file=@entrevista.mp3" http://127.0.0.1:5002/api/media
+curl -X POST http://127.0.0.1:5002/api/media/<id>/transcribe \
+  -H "Content-Type: application/json" \
+  -d '{"model":"large-v3","language":"pt","prompt":"Sociedade Filarmónica Figueirense","hotwords":"Figueira da Foz"}'
+curl -OJ http://127.0.0.1:5002/api/jobs/<job_id>/export/srt
 ```
 
-## Main Dependencies
+## Estrutura do projeto
 
-- **Flask**: Web framework
-- **openai-whisper**: Transcription engine
-- **torch**: ML backend
-- **pandas**: Data processing for CSV
+```
+Whisper/
+├── transcriptor/
+│   ├── __main__.py      # ponto de entrada (uvicorn)
+│   ├── config.py        # configuração e listas de opções
+│   ├── db.py            # SQLite (media, jobs)
+│   ├── engine.py        # faster-whisper, cache de modelos, progresso
+│   ├── exporter.py      # MD, TXT, SRT, VTT, CSV, JSON
+│   ├── jobs.py          # fila e worker
+│   ├── main.py          # FastAPI: API REST e rotas da interface
+│   └── static/          # index.html, style.css, app.js
+├── tests/               # pytest (API, exportação, fila)
+├── requirements.txt     # dependências
+├── requirements-dev.txt # dependências de desenvolvimento
+├── start.sh             # arranque local
+├── Dockerfile
+└── LICENSE
+```
 
-## Contributing
+Dados em `data/` (criado automaticamente):
 
-Contributions are welcome! Please:
-1. Fork the project
-2. Create a branch for your feature
-3. Commit your changes
-4. Push to the branch
-5. Open a Pull Request
+```
+data/
+├── whisper.db                     # metadados (media, jobs)
+├── uploads/<media_id>/source.ext  # ficheiros enviados
+└── transcripts/<job_id>.json      # transcrições canónicas
+```
 
-## License
+## Testes
 
-This project is open source and available under the MIT license.
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
-## Credits
+Os testes usam um motor simulado; não descarregam modelos nem precisam de GPU.
 
-- [OpenAI Whisper](https://github.com/openai/whisper) - Transcription engine
-- [Flask](https://flask.palletsprojects.com/) - Web framework
-- [Bootstrap](https://getbootstrap.com/) - CSS framework
-- [Font Awesome](https://fontawesome.com/) - Icons
+## Segurança
+
+A aplicação destina-se a uso local (`127.0.0.1`). Não tem autenticação nem limites de taxa; para a expor na rede, coloque-a atrás de um proxy inverso com autenticação e TLS. Os caminhos são sempre resolvidos a partir de identificadores gerados pelo servidor (sem nomes de ficheiro fornecidos pelo cliente) e todos os ficheiros ficam dentro de `WHISPER_DATA_DIR`.
+
+## Licença
+
+MIT — ver [LICENSE](LICENSE).
+
+## Créditos
+
+- [faster-whisper](https://github.com/SYSTRAN/faster-whisper) e [CTranslate2](https://github.com/OpenNMT/CTranslate2) — motor de transcrição
+- [OpenAI Whisper](https://github.com/openai/whisper) — modelos
+- [FastAPI](https://fastapi.tiangolo.com/) — servidor web

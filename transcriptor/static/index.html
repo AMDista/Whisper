@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Whisper — Transcrições</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%234f46e5'/%3E%3Cpath d='M5 10v4M8.5 7v10M12 4v16M15.5 7v10M19 10v4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>
+        </svg>
+      </span>
+      <div>
+        <h1>Whisper Transcrições</h1>
+        <p id="subtitle" class="subtitle">A ligar ao servidor…</p>
+      </div>
+    </div>
+    <button id="themeToggle" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+      <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main>
+    <section class="card upload-card">
+      <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Escolher ficheiros de áudio ou vídeo">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+        </svg>
+        <p class="drop-title">Arraste ficheiros de áudio ou vídeo para aqui</p>
+        <p class="hint">ou clique para escolher · MP3, WAV, M4A, FLAC, OGG, OPUS, AAC, WMA · MP4, MKV, MOV, AVI, WEBM, MPEG</p>
+        <input id="fileInput" type="file" multiple hidden
+               accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac,.wma,.mp4,.mkv,.mov,.avi,.webm,.mpeg,.mpg,.m4v">
+      </div>
+      <ul id="pendingList" class="pending-list" hidden></ul>
+      <div class="upload-actions">
+        <button id="uploadBtn" class="btn primary" type="button" disabled>Enviar ficheiros</button>
+        <button id="clearBtn" class="btn ghost" type="button" hidden>Limpar seleção</button>
+        <span id="uploadHint" class="hint"></span>
+      </div>
+    </section>
+
+    <section class="card settings-card">
+      <div class="card-head">
+        <h2>Definições da transcrição</h2>
+        <span class="hint">Aplicam-se aos próximos pedidos</span>
+      </div>
+      <div class="settings-grid">
+        <label class="field">
+          <span>Modelo</span>
+          <select id="model"></select>
+        </label>
+        <label class="field">
+          <span>Idioma</span>
+          <select id="language"></select>
+        </label>
+        <label class="field switch">
+          <input id="vad" type="checkbox" checked>
+          <span>Filtrar silêncios (VAD)</span>
+        </label>
+        <label class="field switch">
+          <input id="timestamps" type="checkbox" checked>
+          <span>Marcas de tempo na exportação</span>
+        </label>
+      </div>
+      <div class="settings-grid two">
+        <label class="field">
+          <span>Vocabulário (prompt)</span>
+          <textarea id="prompt" rows="2" placeholder="Nomes próprios, topónimos e termos do domínio…"></textarea>
+        </label>
+        <label class="field">
+          <span>Palavras-chave (hotwords)</span>
+          <textarea id="hotwords" rows="2" placeholder="Termos a privilegiar na grafia…"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="list-head">
+      <h2>Ficheiros</h2>
+      <div class="list-tools">
+        <span id="summary" class="hint"></span>
+        <button id="refreshBtn" class="btn ghost small" type="button">Actualizar</button>
+      </div>
+    </section>
+    <div id="mediaList" class="media-list"></div>
+    <p id="emptyState" class="empty" hidden>Ainda não há ficheiros. Envie uma gravação para começar.</p>
+  </main>
+
+  <dialog id="previewDialog" class="preview-dialog">
+    <div class="dialog-head">
+      <div class="dialog-title">
+        <h3 id="previewTitle">Transcrição</h3>
+        <p id="previewMeta" class="hint"></p>
+      </div>
+      <div class="dialog-tools">
+        <input id="previewSearch" type="search" placeholder="Procurar na transcrição…" autocomplete="off">
+        <button id="previewClose" class="icon-btn" type="button" aria-label="Fechar pré-visualização">✕</button>
+      </div>
+    </div>
+    <div id="previewBody" class="preview-body"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
